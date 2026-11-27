@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mô hình tương tác: Bài toán con sông &amp; Phép biến hình</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #273549;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: rgba(255,255,255,0.1);
+    --accent: #38bdf8;
+    --accent-2: #22c55e;
+    --warn: #f59e0b;
+    --danger: #
+
+      
+    --river-top: #0284c7;
+    --river-bot: #0369a1;
+    --land-top: #16302b;
+    --land-bot: #172538;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  header {
+    padding: 14px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+
+  header p {
+    margin: 2px 0 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .mode-switch {
+    display: flex;
+    background: var(--bg);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    gap: 4px;
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+
+  .mode-btn.active {
+    background: var(--accent);
+    color: #061322;
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 370px;
+    gap: 14px;
+    padding: 14px;
+    flex: 1;
+    max-width: 1500px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 980px) {
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .canvas-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  canvas {
+    width: 100%;
+    height: 520px;
+    display: block;
+    border-radius: 10px;
+    cursor: grab;
+    touch-action: none;
+    background: #0b1220;
+  }
+
+  canvas:active {
+    cursor: grabbing;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.83rem;
+    color: var(--muted);
+  }
+
+  .toolbar-left, .toolbar-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel-2);
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+
+  input[type="range"] {
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--panel-2);
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+
+  button.action-btn {
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+
+  button.action-btn:hover {
+    background: rgba(56, 189, 248, 0.26);
+  }
+
+  button.action-btn.primary {
+    background: var(--accent-2);
+    border-color: transparent;
+    color: #052010;
+  }
+
+  button.action-btn.primary:hover {
+    filter: brightness(1.06);
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .metric {
+    background: var(--panel-2);
+    border-radius: 10px;
+    padding: 10px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .metric .label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .metric .val {
+    font-size: 1.02rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric.highlight {
+    grid-column: span 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(34, 197, 94, 0.12);
+    border-color: rgba(34, 197, 94, 0.35);
+  }
+
+  .badge {
+    font-size: 0.74rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+
+  .badge.opt {
+    background: rgba(34, 197, 94, 0.22);
+    color: #86efac;
+  }
+
+  .badge.sub {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .step {
+    background: var(--panel-2);
+    padding: 9px 11px;
+    border-radius: 9px;
+    border-left: 3px solid var(--accent);
+    color: #e2e8f0;
+  }
+
+  .step strong {
+    color: var(--accent);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Bài toán con sông — Tối ưu đường đi qua cầu MN</h1>
+    <p>Kéo trực tiếp điểm <strong>A</strong>, <strong>B</strong> hoặc vị trí cầu <strong>MN</strong> trên hình để khám phá phép tịnh tiến &amp; đối xứng trục</p>
+  </div>
+  <div class="mode-switch" role="tablist">
+    <button class="mode-btn active" id="btnTwoSides" onclick="setMode('two-sides')">A, B ở 2 phía</button>
+    <button class="mode-btn" id="btnSameSide" onclick="setMode('same-side')">A, B cùng 1 phía</button>
+  </div>
+</header>
+
+<div class="main-grid">
+  <div class="canvas-card">
+    <canvas id="scene" width="960" height="520"></canvas>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="slider-group">
+          <label for="riverWidth">Bề rộng sông (MN):</label>
+          <input id="riverWidth" type="range" min="40" max="150" value="84" oninput="onWidthChange(this.value)" />
+          <span id="riverWidthVal">84</span>
+        </div>
+        <label class="chk">
+          <input type="checkbox" id="showAux" checked onchange="draw()" />
+          <span>Hiện phép tịnh tiến &amp; đối xứng</span>
+        </label>
+      </div>
+      <div class="toolbar-right">
+        <button class="action-btn primary" onclick="snapOptimal()">Đặt cầu tối ưu</button>
+        <button class="action-btn" onclick="resetScene()">Đặt lại mặc định</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#38bdf8"></i>Điểm A, B</span>
+      <span><i class="dot" style="background:#f59e0b"></i>Cầu MN (vuông góc bờ sông)</span>
+      <span><i class="dot" style="background:#22c55e"></i>Đường đi AM + MN + NB</span>
+      <span><i class="dot" style="background:#c084fc"></i>Ảnh B' (tịnh tiến) &amp; B'' (đối xứng)</span>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="card">
+      <h2>
+        <span>Chỉ số khoảng cách</span>
+        <span id="optBadge" class="badge sub">Chưa tối ưu</span>
+      </h2>
+      <div class="metrics">
+        <div class="metric">
+          <div class="label">Đoạn AM</div>
+          <div class="val" id="mAM">—</div>
+        </div>
+        <div class="metric">
+          <div class="label">Cầu MN (cố định)</div>
+          <div class="val" id="mMN">—</div>
+        </div>
+        <div class="metric">
+          <div class="label">Đoạn NB</div>
+          <div class="val" id="mNB">—</div>
+        </div>
+        <div class="metric">
+          <div class="label">Đoạn thẳng nối A tới đích</div>
+          <div class="val" id="mTarget">—</div>
+        </div>
+        <div class="metric highlight">
+          <div>
+            <div class="label">Tổng quãng đường AM + MN + NB</div>
+            <div class="val" id="mTotal">—</div>
+          </div>
+          <div style="text-align:right">
+            <div class="label">Giá trị nhỏ nhất</div>
+            <div class="val" id="mMin" style="color:#86efac">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Lập luận bằng phép biến hình</span></h2>
+      <div class="steps" id="stepsBox"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+
+const state = {
+  mode: "two-sides", // 'two-sides' | 'same-side'
+  riverYTop: 218,
+  riverH: 84,
+  bridgeX: 490,
+  A: { x: 230, y: 125 },
+  B: { x: 730, y: 395 },
+  dragging: null // 'A' | 'B' | 'bridge' | null
+};
+
+function riverYBot() {
+  return state.riverYTop + state.riverH;
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  document.getElementById("btnTwoSides").classList.toggle("active", mode === "two-sides");
+  document.getElementById("btnSameSide").classList.toggle("active", mode === "same-side");
+
+  // Đảm bảo A ở bờ trên (y < riverYTop) và B ở bờ dưới (y > riverYBot)
+  state.A.y = Math.min(state.A.y, state.riverYTop - 28);
+  if (mode === "two-sides") {
+    state.B.y = Math.max(state.B.y, riverYBot() + 28);
+  } else {
+    state.B.y = Math.min(state.B.y, state.riverYTop - 28);
+  }
+  draw();
+}
+
+function onWidthChange(val) {
+  state.riverH = Number(val);
+  document.getElementById("riverWidthVal").textContent = val;
+  if (state.mode === "two-sides" && state.B.y < riverYBot() + 28) {
+    state.B.y = riverYBot() + 28;
+  }
+  draw();
+}
+
+function resetScene() {
+  state.riverH = 84;
+  document.getElementById("riverWidth").value = 84;
+  document.getElementById("riverWidthVal").textContent = "84";
+  state.A = { x: 230, y: 125 };
+  state.B = state.mode === "two-sides"
+    ? { x: 730, y: 395 }
+    : { x: 730, y: 145 };
+  state.bridgeX = 480;
+  draw();
+}
+
+function dist(p1, p2) {
+  return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+}
+
+// Giao điểm đoạn (p1, p2) với đường ngang y = yLine
+function intersectHorizontal(p1, p2, yLine) {
+  const dy = p2.y - p1.y;
+  if (Math.abs(dy) < 1e-6) return { x: (p1.x + p2.x) / 2, y: yLine };
+  const t = (yLine - p1.y) / dy;
+  return {
+    x: p1.x + t * (p2.x - p1.x),
+    y: yLine
+  };
+}
+
+/*
+  Quy ước điểm cầu:
+  - M nằm trên bờ trên: y = riverYTop, x = bridgeX
+  - N nằm trên bờ dưới: y = riverYBot(), x = bridgeX
+  Tịnh tiến B theo vectơ NM (hướng từ N(x, yBot) -> M(x, yTop)):
+  dx = 0, dy = -riverH => B' = (B.x, B.y - riverH).
+  Khi đó vectơ BB' = (0, -riverH) = vectơ NM, nên NB'BM là hình bình hành => NB = MB'.
+*/
+function computeGeometry() {
+  const yTop = state.riverYTop;
+  const yBot = riverYBot();
+  const h = state.riverH;
+
+  const M = { x: state.bridgeX, y: yTop };
+  const N = { x: state.bridgeX, y: yBot };
+
+  // Tịnh tiến B theo vectơ NM để được B'
+  const B1 = { x: state.B.x, y: state.B.y - h };
+
+  // Đối xứng B' qua đường thẳng chứa bờ trên (y = yTop) để được B''
+  const B2 = { x: B1.x, y: 2 * yTop - B1.y };
+
+  let optX;
+  let targetPt;
+
+  if (state.mode === "two-sides") {
+    // M là giao điểm của đoạn AB' với bờ trên y = yTop
+    const inter = intersectHorizontal(state.A, B1, yTop);
+    optX = clamp(inter.x, 40, canvas.width - 40);
+    targetPt = B1;
+  } else {
+    // M là giao điểm của đoạn AB'' với bờ trên y = yTop
+    const inter = intersectHorizontal(state.A, B2, yTop);
+    optX = clamp(inter.x, 40, canvas.width - 40);
+    targetPt = B2;
+  }
+
+  const M_opt = { x: optX, y: yTop };
+  const N_opt = { x: optX, y: yBot };
+
+  const am = dist(state.A, M);
+  const mn = h;
+  const nb = dist(N, state.B);
+  const total = am + mn + nb;
+  const minTotal = dist(state.A, targetPt) + h;
+  const isOptimal = Math.abs(state.bridgeX - optX) < 1.2;
+
+  return { yTop, yBot, h, M, N, B1, B2, M_opt, N_opt, optX, targetPt, am, mn, nb, total, minTotal, isOptimal };
+}
+
+function snapOptimal() {
+  const g = computeGeometry();
+  state.bridgeX = g.optX;
+  draw();
+}
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function drawPoint(p, label, color, offset = { x: 10, y: -10 }) {
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#0b1220";
+  ctx.stroke();
+
+  ctx.font = "bold 13px sans-serif";
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillText(label, p.x + offset.x, p.y + offset.y);
+}
+
+function drawDashed(p1, p2, color, dash = [6, 5]) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.setLineDash(dash);
+  ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSegment(p1, p2, color, width = 3) {
+  ctx.beginPath();
+  ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
+function draw() {
+  const g = computeGeometry();
+  const { yTop, yBot, h, M, N, B1, B2, M_opt, N_opt, targetPt, am, mn, nb, total, minTotal, isOptimal } = g;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Vùng đất phía trên và dưới sông
+  ctx.fillStyle = "#111d2e";
+  ctx.fillRect(0, 0, canvas.width, yTop);
+  ctx.fillStyle = "#101b2a";
+  ctx.fillRect(0, yBot, canvas.width, canvas.height - yBot);
+
+  // Dải sông
+  const grad = ctx.createLinearGradient(0, yTop, 0, yBot);
+  grad.addColorStop(0, "rgba(2, 132, 199, 0.45)");
+  grad.addColorStop(1, "rgba(3, 105, 161, 0.62)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, yTop, canvas.width, h);
+
+  // Đường bờ sông (d1 ở trên, d2 ở dưới)
+  drawSegment({ x: 0, y: yTop }, { x: canvas.width, y: yTop }, "#38bdf8", 2.2);
+  drawSegment({ x: 0, y: yBot }, { x: canvas.width, y: yBot }, "#0ea5e9", 2.2);
+
+  ctx.font = "12px sans-serif";
+  ctx.fillStyle = "#7dd3fc";
+  ctx.fillText("Bờ sông trên (d₁)", 14, yTop - 8);
+  ctx.fillText("Bờ sông dưới (d₂)", 14, yBot + 16);
+
+  // Gợi ý vị trí cầu tối ưu mờ
+  drawDashed(M_opt, N_opt, "rgba(34, 197, 94, 0.45)", [4, 4]);
+
+  // Các nét phụ phép biến hình
+  if (document.getElementById("showAux").checked) {
+    // Vectơ tịnh tiến B -> B'
+    drawDashed(state.B, B1, "#c084fc", [5, 5]);
+    drawSegment(M, B1, "rgba(192, 132, 252, 0.55)", 1.8);
+    drawPoint(B1, "B'", "#c084fc", { x: 10, y: 4 });
+
+    if (state.mode === "same-side") {
+      // Đối xứng B' qua bờ trên -> B''
+      drawDashed(B1, B2, "#e879f9", [4, 5]);
+      drawSegment(M, B2, "rgba(232, 121, 249, 0.5)", 1.8);
+      drawPoint(B2, "B''", "#e879f9", { x: 10, y: 4 });
+    }
+
+    // Đoạn thẳng nối trực tiếp A tới đích (B' hoặc B'')
+    drawDashed(state.A, targetPt, "#22c55e", [7, 5]);
+  }
+
+  // Quãng đường hiện tại: A -> M -> N -> B
+  drawSegment(state.A, M, "#22c55e", 3);
+  drawSegment(M, N, "#f59e0b", 5);
+  drawSegment(N, state.B, "#22c55e", 3);
+
+  // Vẽ các điểm chính
+  drawPoint(state.A, "A", "#38bdf8", { x: -18, y: -12 });
+  drawPoint(state.B, "B", "#38bdf8", { x: 10, y: 16 });
+  drawPoint(M, "M", "#f59e0b", { x: 9, y: -8 });
+  drawPoint(N, "N", "#f59e0b", { x: 9, y: 16 });
+
+  // Cập nhật bảng chỉ số
+  document.getElementById("mAM").textContent = am.toFixed(1);
+  document.getElementById("mMN").textContent = mn.toFixed(1);
+  document.getElementById("mNB").textContent = nb.toFixed(1);
+  document.getElementById("mTarget").textContent = dist(state.A, targetPt).toFixed(1);
+  document.getElementById("mTotal").textContent = total.toFixed(1);
+  document.getElementById("mMin").textContent = minTotal.toFixed(1);
+
+  const badge = document.getElementById("optBadge");
+  if (isOptimal) {
+    badge.textContent = "Đang ở vị trí tối ưu";
+    badge.className = "badge opt";
+  } else {
+    badge.textContent = `Dư +${(total - minTotal).toFixed(1)}`;
+    badge.className = "badge sub";
+  }
+
+  renderSteps(g);
+}
+
+function renderSteps(g) {
+  const box = document.getElementById("stepsBox");
+  if (state.mode === "two-sides") {
+    box.innerHTML = `
+      <div class="step"><strong>1. Tịnh tiến:</strong> Dựng vectơ <span style="color:#c084fc">BB'</span> bằng vectơ <span style="color:#f59e0b">NM</span> (vuông góc bờ sông, độ dài h). Tứ giác NB'BM là hình bình hành nên <strong>NB = MB'</strong>.</div>
+      <div class="step"><strong>2. Quy về tổng hai đoạn:</strong> Vì MN không đổi nên AM + MN + NB nhỏ nhất khi <strong>AM + MB'</strong> nhỏ nhất.</div>
+      <div class="step"><strong>3. Thẳng hàng:</strong> Với mọi M trên bờ trên, ta có AM + MB' ≥ AB'. Dấu "=" xảy ra khi <strong>A, M, B' thẳng hàng</strong>, tức M là giao điểm của đoạn AB' với bờ sông.</div>
+    `;
+  } else {
+    box.innerHTML = `
+      <div class="step"><strong>1. Tịnh tiến:</strong> Tịnh tiến B theo vectơ <span style="color:#f59e0b">NM</span> được <span style="color:#c084fc">B'</span>, suy ra <strong>NB = MB'</strong>. Bài toán trở thành tìm M trên bờ trên sao cho AM + MB' nhỏ nhất.</div>
+      <div class="step"><strong>2. Đối xứng trục:</strong> Lấy <span style="color:#e879f9">B''</span> đối xứng với B' qua bờ trên nên <strong>MB' = MB''</strong>, do đó AM + MB' = AM + MB''.</div>
+      <div class="step"><strong>3. Thẳng hàng:</strong> Áp dụng bất đẳng thức tam giác, AM + MB'' ≥ AB''. Dấu "=" xảy ra khi <strong>A, M, B'' thẳng hàng</strong>, tức M là giao điểm của đoạn AB'' với bờ sông.</div>
+    `;
+  }
+}
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  return {
+    x: (e.clientX - rect.left) * scaleX,
+    y: (e.clientY - rect.top) * scaleY
+  };
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  const p = getCanvasPos(e);
+  const g = computeGeometry();
+  if (dist(p, state.A) < 18) {
+    state.dragging = "A";
+  } else if (dist(p, state.B) < 18) {
+    state.dragging = "B";
+  } else if (
+    Math.abs(p.x - state.bridgeX) < 18 &&
+    p.y >= state.riverYTop - 10 &&
+    p.y <= riverYBot() + 10
+  ) {
+    state.dragging = "bridge";
+  }
+  canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener("pointermove", (e) => {
+  if (!state.dragging) return;
+  const p = getCanvasPos(e);
+  const yTop = state.riverYTop;
+  const yBot = riverYBot();
+
+  if (state.dragging === "A") {
+    state.A.x = clamp(p.x, 30, canvas.width - 30);
+    state.A.y = clamp(p.y, 24, yTop - 20);
+  } else if (state.dragging === "B") {
+    state.B.x = clamp(p.x, 30, canvas.width - 30);
+    if (state.mode === "two-sides") {
+      state.B.y = clamp(p.y, yBot + 20, canvas.height - 24);
+    } else {
+      state.B.y = clamp(p.y, 24, yTop - 20);
+    }
+  } else if (state.dragging === "bridge") {
+    state.bridgeX = clamp(p.x, 30, canvas.width - 30);
+  }
+  draw();
+});
+
+canvas.addEventListener("pointerup", () => {
+  state.dragging = null;
+});
+
+draw();
+</script>
+</body>
+</html>
